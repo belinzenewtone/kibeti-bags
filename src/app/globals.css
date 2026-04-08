@@ -1,0 +1,57 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Playfair+Display:wght@400..900&display=swap");
+@import "tailwindcss";
+
+:root {
+  --background: #07111d;
+  --background-secondary: #0d1b2a;
+  --surface: #112235;
+  --surface-soft: #16283d;
+  --text-primary: #f3f2ef;
+  --text-secondary: #bfc7d1;
+  --text-muted: #8893a1;
+  --border: #223247;
+  --accent: #f26a21;
+  --accent-hover: #d95a18;
+  --success: #4f7a57;
+  --warning: #b67a2d;
+  --danger: #a1463d;
+  --white-soft: #f8f7f4;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-background-secondary: var(--background-secondary);
+  --color-surface: var(--surface);
+  --color-surface-soft: var(--surface-soft);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-white-soft: var(--white-soft);
+  --font-sans: "Inter", sans-serif;
+  --font-serif: "Playfair Display", serif;
+}
+
+* {
+  border-color: var(--border);
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--text-primary);
+  font-family: "Inter", sans-serif;
+}
+
+a {
+  color: inherit;
+}

@@ -1,0 +1,287 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum AdminRole {
+  OWNER
+  MANAGER
+}
+
+enum ProductStatus {
+  AVAILABLE
+  RESERVED
+  SOLD
+  ARCHIVED
+}
+
+enum OrderType {
+  DIRECT_PURCHASE
+  RESERVATION
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  PARTIALLY_PAID
+  REFUND_PENDING
+  REFUNDED
+}
+
+enum OrderStatus {
+  INITIATED
+  CONFIRMED
+  RESERVED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum ReservationStatus {
+  ACTIVE
+  AWAITING_BALANCE
+  COMPLETED
+  EXPIRED
+  CANCELLED
+}
+
+enum RefundStatus {
+  NONE
+  PENDING
+  APPROVED
+  PROCESSED
+  FAILED
+}
+
+enum NotificationType {
+  NEW_DIRECT_ORDER
+  NEW_RESERVATION
+  RESERVATION_EXPIRING_SOON
+  RESERVATION_EXPIRED
+  PAYMENT_CALLBACK_ISSUE
+  SOLD_ITEM_STILL_ACTIVE
+  REFUND_PENDING
+  REFUND_PROCESSED
+  ITEM_MANUALLY_CHANGED
+  PRODUCT_STATUS_UPDATED
+}
+
+enum PaymentProvider {
+  MPESA
+}
+
+enum PaymentEventType {
+  INITIATED
+  CALLBACK_RECEIVED
+  VERIFIED
+  FAILED
+  REFUND_UPDATED
+  BALANCE_LINK_CREATED
+}
+
+model AdminUser {
+  id          String    @id @default(cuid())
+  authUserId  String    @unique
+  email       String    @unique
+  fullName    String
+  role        AdminRole @default(OWNER)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  lastLoginAt DateTime?
+  auditLogs   AuditLog[]
+}
+
+model Product {
+  id               String         @id @default(cuid())
+  name             String
+  slug             String         @unique
+  shortDescription String
+  conditionNote    String
+  price            Int
+  status           ProductStatus  @default(AVAILABLE)
+  featured         Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  archivedAt       DateTime?
+  images           ProductImage[]
+  orderItems       OrderItem[]
+  reservations     Reservation[]
+  cartItems        GuestCartItem[]
+
+  @@index([status, featured, createdAt])
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  url       String
+  altText   String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+}
+
+model Order {
+  id                     String         @id @default(cuid())
+  orderNumber            String         @unique
+  type                   OrderType
+  customerName           String
+  phoneNumber            String
+  deliveryLocation       String
+  deliveryAddress        String
+  note                   String?
+  subtotal               Int
+  deliveryFee            Int            @default(0)
+  depositAmount          Int?
+  balanceAmount          Int?
+  totalAmount            Int
+  paymentStatus          PaymentStatus  @default(PENDING)
+  orderStatus            OrderStatus    @default(INITIATED)
+  mpesaReference         String?
+  mpesaCheckoutRequestId String?
+  internalNote           String?
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+  items                  OrderItem[]
+  reservation            Reservation?
+  paymentEvents          PaymentEvent[]
+
+  @@index([type, paymentStatus, createdAt])
+}
+
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String
+  productId String
+  unitPrice Int
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id])
+
+  @@unique([orderId, productId])
+  @@index([productId])
+}
+
+model Reservation {
+  id                    String            @id @default(cuid())
+  productId             String
+  orderId               String            @unique
+  customerName          String
+  phoneNumber           String
+  depositAmount         Int
+  totalAmount           Int
+  balanceAmount         Int
+  reservedFrom          DateTime
+  reservedUntil         DateTime
+  status                ReservationStatus @default(ACTIVE)
+  refundStatus          RefundStatus      @default(NONE)
+  adminNote             String?
+  balancePaymentToken   String?           @unique
+  balanceTokenExpiresAt DateTime?
+  balancePaidAt         DateTime?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  product               Product           @relation(fields: [productId], references: [id])
+  order                 Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  paymentEvents         PaymentEvent[]
+
+  @@index([productId, status])
+  @@index([status, reservedUntil])
+}
+
+model PaymentEvent {
+  id                String           @id @default(cuid())
+  idempotencyKey    String?          @unique
+  orderId           String?
+  reservationId     String?
+  eventType         PaymentEventType
+  provider          PaymentProvider  @default(MPESA)
+  providerReference String?
+  amount            Int?
+  rawPayload        Json
+  processedAt       DateTime?
+  createdAt         DateTime         @default(now())
+  order             Order?           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reservation       Reservation?     @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+
+  @@index([providerReference])
+  @@index([orderId])
+  @@index([reservationId])
+}
+
+model AdminNotification {
+  id                String           @id @default(cuid())
+  type              NotificationType
+  title             String
+  message           String
+  relatedEntityType String?
+  relatedEntityId   String?
+  isRead            Boolean          @default(false)
+  createdAt         DateTime         @default(now())
+  readAt            DateTime?
+
+  @@index([isRead, createdAt])
+}
+
+model AuditLog {
+  id          String    @id @default(cuid())
+  adminUserId String?
+  action      String
+  entityType  String
+  entityId    String?
+  metadata    Json?
+  createdAt   DateTime  @default(now())
+  adminUser   AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@index([adminUserId, createdAt])
+  @@index([entityType, entityId])
+}
+
+model DeliveryZone {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  flatFee   Int
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AppSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model GuestCart {
+  id        String         @id @default(cuid())
+  token     String         @unique
+  expiresAt DateTime
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  items     GuestCartItem[]
+
+  @@index([expiresAt])
+}
+
+model GuestCartItem {
+  id        String    @id @default(cuid())
+  cartId    String
+  productId String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  cart      GuestCart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product   Product   @relation(fields: [productId], references: [id])
+
+  @@unique([cartId, productId])
+  @@index([productId])
+}
