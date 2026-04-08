@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { emitBanner } from "@/lib/feedback/banner-events";
 
 type Zone = {
   id: string;
@@ -46,6 +48,7 @@ export function ReservationForm({ productSlug, zones }: ReservationFormProps) {
 
     if (!response.ok) {
       setError(result.error ?? "Unable to start reservation payment.");
+      emitBanner({ tone: "danger", message: result.error ?? "Unable to start reservation payment." });
       setLoading(false);
       return;
     }
@@ -101,7 +104,14 @@ export function ReservationForm({ productSlug, zones }: ReservationFormProps) {
       {error ? <p className="text-sm text-[#f8c8c3]">{error}</p> : null}
 
       <Button type="submit" className="w-full" disabled={loading}>
-        {loading ? "Starting deposit payment..." : "Pay 50% deposit with M-Pesa"}
+        {loading ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Starting deposit payment...
+          </>
+        ) : (
+          "Pay 50% deposit with M-Pesa"
+        )}
       </Button>
     </form>
   );

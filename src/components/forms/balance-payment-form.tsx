@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { emitBanner } from "@/lib/feedback/banner-events";
 
 type BalancePaymentFormProps = {
   token: string;
@@ -32,6 +34,7 @@ export function BalancePaymentForm({ token }: BalancePaymentFormProps) {
 
     if (!response.ok) {
       setError(result.error ?? "Unable to initiate balance payment.");
+      emitBanner({ tone: "danger", message: result.error ?? "Unable to initiate balance payment." });
       setLoading(false);
       return;
     }
@@ -52,7 +55,14 @@ export function BalancePaymentForm({ token }: BalancePaymentFormProps) {
       </div>
       {error ? <p className="text-sm text-[#f8c8c3]">{error}</p> : null}
       <Button type="submit" className="w-full" disabled={loading}>
-        {loading ? "Starting payment..." : "Pay remaining balance"}
+        {loading ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Starting payment...
+          </>
+        ) : (
+          "Pay remaining balance"
+        )}
       </Button>
     </form>
   );

@@ -7,6 +7,7 @@ import { ProductStatus } from "@prisma/client";
 import { ShoppingBag } from "lucide-react";
 import { CartDrawer } from "@/components/storefront/cart-drawer";
 import { subscribeToCartUpdates, emitCartUpdated } from "@/lib/cart/events";
+import { emitBanner } from "@/lib/feedback/banner-events";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -89,6 +90,7 @@ export function StorefrontHeader() {
           method: "DELETE",
         });
         emitCartUpdated({ action: "removed", productId });
+        emitBanner({ tone: "info", message: "Item removed from cart." });
       } finally {
         setPendingRemoveProductId(null);
       }

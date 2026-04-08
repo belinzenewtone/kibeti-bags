@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { Loader2, Trash2 } from "lucide-react";
 import { ProductStatus } from "@prisma/client";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { queueBannerForNextPage } from "@/lib/feedback/banner-events";
 
 type ProductFormProps = {
   mode: "create" | "edit";
@@ -25,6 +27,7 @@ type ProductFormProps = {
 
 export function ProductForm({ mode, product }: ProductFormProps) {
   const [submitting, setSubmitting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(formData: FormData) {
@@ -78,6 +81,38 @@ export function ProductForm({ mode, product }: ProductFormProps) {
       return;
     }
 
+    queueBannerForNextPage({
+      tone: "success",
+      message: mode === "create" ? "Product added successfully." : "Product updated successfully.",
+    });
+    window.location.href = "/admin/products";
+  }
+
+  async function onDelete() {
+    if (!product?.id) {
+      return;
+    }
+
+    const confirmed = window.confirm("Delete this product permanently?");
+    if (!confirmed) {
+      return;
+    }
+
+    setDeleting(true);
+    setError(null);
+
+    const response = await fetch(`/api/admin/products/${product.id}`, {
+      method: "DELETE",
+    });
+
+    const result = (await response.json().catch(() => ({}))) as { error?: string };
+    if (!response.ok) {
+      setError(result.error ?? "Unable to delete product");
+      setDeleting(false);
+      return;
+    }
+
+    queueBannerForNextPage({ tone: "warning", message: "Product deleted." });
     window.location.href = "/admin/products";
   }
 
@@ -144,9 +179,41 @@ export function ProductForm({ mode, product }: ProductFormProps) {
 
       {error ? <p className="text-sm text-[#f8c8c3]">{error}</p> : null}
 
-      <Button type="submit" disabled={submitting}>
-        {submitting ? "Saving..." : mode === "create" ? "Create product" : "Save changes"}
-      </Button>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <Button type="submit" disabled={submitting || deleting}>
+          {submitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Saving...
+            </>
+          ) : mode === "create" ? (
+            "Create product"
+          ) : (
+            "Save changes"
+          )}
+        </Button>
+        {mode === "edit" ? (
+          <Button
+            type="button"
+            variant="danger"
+            onClick={onDelete}
+            disabled={submitting || deleting}
+            className="sm:ml-auto"
+          >
+            {deleting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Deleting...
+              </>
+            ) : (
+              <>
+                <Trash2 className="h-4 w-4" />
+                Delete product
+              </>
+            )}
+          </Button>
+        ) : null}
+      </div>
     </form>
   );
 }

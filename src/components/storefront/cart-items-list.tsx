@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { emitCartUpdated } from "@/lib/cart/events";
+import { emitBanner } from "@/lib/feedback/banner-events";
 
 type CartItemsListProps = {
   items: Array<{
@@ -22,6 +23,7 @@ export function CartItemsList({ items }: CartItemsListProps) {
         method: "DELETE",
       });
       emitCartUpdated({ action: "removed", productId });
+      emitBanner({ tone: "info", message: "Item removed from cart." });
       router.refresh();
     });
   };

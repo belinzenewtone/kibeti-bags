@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { emitBanner } from "@/lib/feedback/banner-events";
 
 type ProductImageUploadProps = {
   productId: string;
@@ -27,11 +29,13 @@ export function ProductImageUpload({ productId }: ProductImageUploadProps) {
     const result = await response.json();
     if (!response.ok) {
       setMessage(result.error ?? "Upload failed");
+      emitBanner({ tone: "danger", message: result.error ?? "Image upload failed." });
       setLoading(false);
       return;
     }
 
     setMessage("Image uploaded successfully. Refresh to view latest image ordering.");
+    emitBanner({ tone: "success", message: "Product image uploaded." });
     setLoading(false);
   }
 
@@ -59,7 +63,14 @@ export function ProductImageUpload({ productId }: ProductImageUploadProps) {
       {message ? <p className="text-sm text-[var(--text-secondary)]">{message}</p> : null}
 
       <Button type="submit" disabled={loading}>
-        {loading ? "Uploading..." : "Upload image"}
+        {loading ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Uploading...
+          </>
+        ) : (
+          "Upload image"
+        )}
       </Button>
     </form>
   );

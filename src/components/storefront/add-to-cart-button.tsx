@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { emitCartUpdated, subscribeToCartUpdates } from "@/lib/cart/events";
+import { emitBanner } from "@/lib/feedback/banner-events";
 import { cn } from "@/lib/utils";
 
 type AddToCartButtonProps = {
@@ -72,6 +73,7 @@ export function AddToCartButton({
 
       setIsInCart(true);
       emitCartUpdated({ open: true, action: "added", productId });
+      emitBanner({ tone: "success", message: "Item added to cart." });
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Unable to add this item right now.");
     } finally {
