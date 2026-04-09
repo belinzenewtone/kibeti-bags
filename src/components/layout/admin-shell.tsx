@@ -14,7 +14,7 @@ export function AdminShell({ adminName, children }: AdminShellProps) {
         <AdminSidebar />
         <div className="flex min-h-screen flex-1 flex-col">
           <AdminTopbar adminName={adminName} />
-          <main className="flex-1 px-4 py-6 md:px-6">{children}</main>
+          <main className="flex-1 px-3 py-5 sm:px-4 md:px-6 lg:px-8">{children}</main>
         </div>
       </div>
     </div>

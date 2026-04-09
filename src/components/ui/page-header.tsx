@@ -15,7 +15,7 @@ export function PageHeader({ title, description, action, className }: PageHeader
         <h1 className="font-serif text-3xl text-[var(--text-primary)]">{title}</h1>
         {description ? <p className="mt-1 text-sm text-[var(--text-muted)]">{description}</p> : null}
       </div>
-      {action ? <div>{action}</div> : null}
+      {action ? <div className="w-full md:w-auto">{action}</div> : null}
     </div>
   );
 }

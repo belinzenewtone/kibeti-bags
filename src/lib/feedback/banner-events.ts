@@ -17,6 +17,10 @@ function createBannerId() {
 }
 
 export function emitBanner(payload: BannerPayload) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
   const eventPayload: BannerPayload = {
     id: payload.id ?? createBannerId(),
     tone: payload.tone ?? "info",
@@ -31,7 +35,24 @@ export function emitBanner(payload: BannerPayload) {
   );
 }
 
+function parseQueue(rawQueue: string | null): BannerPayload[] {
+  if (!rawQueue) {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(rawQueue);
+    return Array.isArray(parsed) ? (parsed as BannerPayload[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function queueBannerForNextPage(payload: BannerPayload) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
   const eventPayload: BannerPayload = {
     id: payload.id ?? createBannerId(),
     tone: payload.tone ?? "info",
@@ -39,20 +60,32 @@ export function queueBannerForNextPage(payload: BannerPayload) {
     message: payload.message,
   };
 
-  const existing = sessionStorage.getItem(BANNER_QUEUE_KEY);
-  const parsed = existing ? ((JSON.parse(existing) as BannerPayload[]) ?? []) : [];
-  parsed.push(eventPayload);
-  sessionStorage.setItem(BANNER_QUEUE_KEY, JSON.stringify(parsed));
+  try {
+    const existing = window.sessionStorage.getItem(BANNER_QUEUE_KEY);
+    const parsed = parseQueue(existing);
+    parsed.push(eventPayload);
+    window.sessionStorage.setItem(BANNER_QUEUE_KEY, JSON.stringify(parsed));
+  } catch {
+    emitBanner(eventPayload);
+  }
 }
 
 export function flushQueuedBanners() {
-  const existing = sessionStorage.getItem(BANNER_QUEUE_KEY);
-  if (!existing) {
+  if (typeof window === "undefined") {
     return [];
   }
 
-  sessionStorage.removeItem(BANNER_QUEUE_KEY);
-  return (JSON.parse(existing) as BannerPayload[]) ?? [];
+  try {
+    const existing = window.sessionStorage.getItem(BANNER_QUEUE_KEY);
+    if (!existing) {
+      return [];
+    }
+
+    window.sessionStorage.removeItem(BANNER_QUEUE_KEY);
+    return parseQueue(existing);
+  } catch {
+    return [];
+  }
 }
 
 export function subscribeToBanners(listener: (payload: BannerPayload) => void) {
